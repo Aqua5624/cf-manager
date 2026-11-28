@@ -130,6 +130,14 @@ guard let result = decoded.result else { throw APIError.decoding}
 return result
 }
 
+private func patch<T: Decodable>(_ path: String, jsonObject: Any) async throws -> T {
+let body = try JSONSerialization.data(withJSONObject: jsonObject)
+let data = try await send(makeRequest(method: "PATCH", path: path, body: body))
+let decoded: CFResponse<T> = try decode(data)
+guard let result = decoded.result else { throw APIError.decoding}
+return result
+}
+
 private func delete(_ path: String) async throws {
 let data = try await send(makeRequest(method: "DELETE", path: path))
 let _: CFResponse<CFDeleteResult> = try decode(data)
@@ -235,6 +243,29 @@ try await put("/zones/\(zoneId)/dns_records/\(recordId)", jsonObject: payload)
 
 func deleteDNSRecord(zoneId: String, recordId: String) async throws {
 try await delete("/zones/\(zoneId)/dns_records/\(recordId)")
+}
+
+// MARK: ゾーン設定 / 制御（開発モード・攻撃対応モード・一時停止・DNSSEC）
+
+/// ゾーン設定を1つ読む（development_mode / security_level など）。
+/// 403 は呼び出し側でその行だけ「権限がありません」と表示する前提。
+func fetchZoneSetting(zoneId: String, settingId: String) async throws -> CFZoneSetting {
+try await get("/zones/\(zoneId)/settings/\(settingId)")
+}
+
+/// ゾーン設定を1つ変更する（value は "on"/"off"、security_level なら "under_attack"/"medium" など）
+func updateZoneSetting(zoneId: String, settingId: String, value: String) async throws -> CFZoneSetting {
+try await patch("/zones/\(zoneId)/settings/\(settingId)", jsonObject: ["value": value])
+}
+
+/// Cloudflare の一時停止 / 再開。更新後のゾーンを返すので画面側はそのまま差し替える。
+func setZonePaused(zoneId: String, paused: Bool) async throws -> CFZone {
+try await patch("/zones/\(zoneId)", jsonObject: ["paused": paused])
+}
+
+/// DNSSEC の状態を読むだけ（有効化・無効化は v0.1 では扱わない）
+func fetchDNSSEC(zoneId: String) async throws -> CFDNSSEC {
+try await get("/zones/\(zoneId)/dnssec")
 }
 
 // MARK: キャッシュパージ

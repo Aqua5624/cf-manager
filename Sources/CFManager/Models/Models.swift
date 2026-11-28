@@ -41,7 +41,45 @@ struct CFZone: Decodable, Identifiable {
     let name: String
     let status: String?
     let type: String?
+    /// Cloudflare のプロキシ一時停止（true = トラフィックがプロキシを迂回）
+    let paused: Bool?
+    let nameServers: [String]?
     let plan: CFZonePlan?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, status, type, paused, plan
+        case nameServers = "name_servers"
+    }
+}
+
+// MARK: - ゾーン設定（開発モード / 攻撃対応モードなど）
+
+/// GET/PATCH /zones/{id}/settings/{setting_id} の result。
+/// value は設定によって文字列・数値・真偽値のどれかになるので防御的に文字列化する。
+struct CFZoneSetting: Decodable {
+    let id: String?
+    let valueString: String?
+
+    private enum CodingKeys: String, CodingKey { case id, value }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(String.self, forKey: .id)
+        if let s = try? c.decode(String.self, forKey: .value) {
+            valueString = s
+        } else if let b = try? c.decode(Bool.self, forKey: .value) {
+            valueString = b ? "on" : "off"
+        } else if let n = try? c.decode(Double.self, forKey: .value) {
+            valueString = String(n)
+        } else {
+            valueString = nil
+        }
+    }
+}
+
+/// GET /zones/{id}/dnssec の result（表示用に status だけ拾う）
+struct CFDNSSEC: Decodable {
+    let status: String?
 }
 
 // MARK: - Workers
