@@ -1,0 +1,301 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		000000000000000000000002 /* CFManagerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000001 /* CFManagerApp.swift */; };
+		000000000000000000000004 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003 /* ContentView.swift */; };
+		000000000000000000000006 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000005 /* Models.swift */; };
+		000000000000000000000008 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000007 /* KeychainStore.swift */; };
+		00000000000000000000000A /* BiometricGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000009 /* BiometricGate.swift */; };
+		00000000000000000000000C /* CloudflareAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000B /* CloudflareAPI.swift */; };
+		00000000000000000000000E /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000D /* SetupView.swift */; };
+		000000000000000000000010 /* OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000F /* OverviewView.swift */; };
+		000000000000000000000012 /* WorkersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000011 /* WorkersView.swift */; };
+		000000000000000000000014 /* DomainsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000013 /* DomainsView.swift */; };
+		000000000000000000000016 /* ZonesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000015 /* ZonesView.swift */; };
+		000000000000000000000018 /* DNSViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000017 /* DNSViews.swift */; };
+		00000000000000000000001A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000019 /* SettingsView.swift */; };
+		00000000000000000000001D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001C /* Assets.xcassets */; };
+		00000000000000000000001F /* AppIcon60x60@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001E /* AppIcon60x60@2x.png */; };
+		000000000000000000000021 /* AppIcon60x60@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000020 /* AppIcon60x60@3x.png */; };
+		000000000000000000000023 /* AppIcon76x76@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000022 /* AppIcon76x76@2x.png */; };
+		000000000000000000000025 /* AppIcon83.5x83.5@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000024 /* AppIcon83.5x83.5@2x.png */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		000000000000000000000001 /* CFManagerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CFManager/CFManagerApp.swift"; sourceTree = "<group>"; };
+		000000000000000000000003 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CFManager/ContentView.swift"; sourceTree = "<group>"; };
+		000000000000000000000005 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CFManager/Models/Models.swift"; sourceTree = "<group>"; };
+		000000000000000000000007 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CFManager/Auth/KeychainStore.swift"; sourceTree = "<group>"; };
+		000000000000000000000009 /* BiometricGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CFManager/Auth/BiometricGate.swift"; sourceTree = "<group>"; };
+		00000000000000000000000B /* CloudflareAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CFManager/Services/CloudflareAPI.swift"; sourceTree = "<group>"; };
+		00000000000000000000000D /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CFManager/Views/SetupView.swift"; sourceTree = "<group>"; };
+		00000000000000000000000F /* OverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CFManager/Views/OverviewView.swift"; sourceTree = "<group>"; };
+		000000000000000000000011 /* WorkersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CFManager/Views/WorkersView.swift"; sourceTree = "<group>"; };
+		000000000000000000000013 /* DomainsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CFManager/Views/DomainsView.swift"; sourceTree = "<group>"; };
+		000000000000000000000015 /* ZonesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CFManager/Views/ZonesView.swift"; sourceTree = "<group>"; };
+		000000000000000000000017 /* DNSViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CFManager/Views/DNSViews.swift"; sourceTree = "<group>"; };
+		000000000000000000000019 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CFManager/Views/SettingsView.swift"; sourceTree = "<group>"; };
+		000000000000000000000026 /* CFManager.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CFManager.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		00000000000000000000001B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Sources/CFManager/Info.plist"; sourceTree = "<group>"; };
+		00000000000000000000001C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "CFManager/Assets.xcassets"; sourceTree = "<group>"; };
+		00000000000000000000001E /* AppIcon60x60@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "CFManager/AppIcon60x60@2x.png"; sourceTree = "<group>"; };
+		000000000000000000000020 /* AppIcon60x60@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "CFManager/AppIcon60x60@3x.png"; sourceTree = "<group>"; };
+		000000000000000000000022 /* AppIcon76x76@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "CFManager/AppIcon76x76@2x.png"; sourceTree = "<group>"; };
+		000000000000000000000024 /* AppIcon83.5x83.5@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "CFManager/AppIcon83.5x83.5@2x.png"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		00000000000000000000002B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		000000000000000000000027 = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000029 /* CFManager */,
+				000000000000000000000028 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		000000000000000000000028 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000026 /* CFManager.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		000000000000000000000029 /* CFManager */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000001 /* CFManagerApp.swift */,
+				000000000000000000000003 /* ContentView.swift */,
+				000000000000000000000005 /* Models.swift */,
+				000000000000000000000007 /* KeychainStore.swift */,
+				000000000000000000000009 /* BiometricGate.swift */,
+				00000000000000000000000B /* CloudflareAPI.swift */,
+				00000000000000000000000D /* SetupView.swift */,
+				00000000000000000000000F /* OverviewView.swift */,
+				000000000000000000000011 /* WorkersView.swift */,
+				000000000000000000000013 /* DomainsView.swift */,
+				000000000000000000000015 /* ZonesView.swift */,
+				000000000000000000000017 /* DNSViews.swift */,
+				000000000000000000000019 /* SettingsView.swift */,
+				00000000000000000000001B /* Info.plist */,
+				00000000000000000000001C /* Assets.xcassets */,
+				00000000000000000000001E /* AppIcon60x60@2x.png */,
+				000000000000000000000020 /* AppIcon60x60@3x.png */,
+				000000000000000000000022 /* AppIcon76x76@2x.png */,
+				000000000000000000000024 /* AppIcon83.5x83.5@2x.png */,
+			);
+			name = CFManager;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		00000000000000000000002A /* CFManager */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 00000000000000000000002F /* Build configuration list for PBXNativeTarget "CFManager" */;
+			buildPhases = (
+				00000000000000000000002C /* Sources */,
+				00000000000000000000002B /* Frameworks */,
+				00000000000000000000002D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CFManager;
+			productName = CFManager;
+			productReference = 000000000000000000000026 /* CFManager.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		000000000000000000000034 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					00000000000000000000002A = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = 00000000000000000000002E /* Build configuration list for PBXProject "CFManager" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 000000000000000000000027;
+			productRefGroup = 000000000000000000000028 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				00000000000000000000002A /* CFManager */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		00000000000000000000002D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000000000000000001D /* Assets.xcassets in Resources */,
+				00000000000000000000001F /* AppIcon60x60@2x.png in Resources */,
+				000000000000000000000021 /* AppIcon60x60@3x.png in Resources */,
+				000000000000000000000023 /* AppIcon76x76@2x.png in Resources */,
+				000000000000000000000025 /* AppIcon83.5x83.5@2x.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		00000000000000000000002C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000002 /* CFManagerApp.swift in Sources */,
+				000000000000000000000004 /* ContentView.swift in Sources */,
+				000000000000000000000006 /* Models.swift in Sources */,
+				000000000000000000000008 /* KeychainStore.swift in Sources */,
+				00000000000000000000000A /* BiometricGate.swift in Sources */,
+				00000000000000000000000C /* CloudflareAPI.swift in Sources */,
+				00000000000000000000000E /* SetupView.swift in Sources */,
+				000000000000000000000010 /* OverviewView.swift in Sources */,
+				000000000000000000000012 /* WorkersView.swift in Sources */,
+				000000000000000000000014 /* DomainsView.swift in Sources */,
+				000000000000000000000016 /* ZonesView.swift in Sources */,
+				000000000000000000000018 /* DNSViews.swift in Sources */,
+				00000000000000000000001A /* SettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		000000000000000000000030 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		000000000000000000000031 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		000000000000000000000032 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Sources/CFManager/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "CF Manager";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "認証情報を守るため Face ID を使います";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aqua5624.CFM;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMBED_LIBRARIES = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		000000000000000000000033 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Sources/CFManager/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "CF Manager";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "認証情報を守るため Face ID を使います";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aqua5624.CFM;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMBED_LIBRARIES = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		00000000000000000000002E /* Build configuration list for PBXProject "CFManager" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000030 /* Debug */,
+				000000000000000000000031 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		00000000000000000000002F /* Build configuration list for PBXNativeTarget "CFManager" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000032 /* Debug */,
+				000000000000000000000033 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 000000000000000000000034 /* Project object */;
+}

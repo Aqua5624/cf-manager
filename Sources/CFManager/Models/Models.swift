@@ -1,0 +1,221 @@
+import Foundation
+
+// MARK: - Cloudflare API 共通レスポンス
+
+struct CFErrorBody: Decodable {
+    let code: Int?
+    let message: String?
+}
+
+/// ページネーション情報。ゾーン等の「全件取得」には必須
+/// （1ページ目だけ読むと「ドメインが1つしか見えない」欠陥になる）
+struct CFResultInfo: Decodable {
+    let page: Int?
+    let per_page: Int?
+    let total_pages: Int?
+    let total_count: Int?
+    let count: Int?
+}
+
+struct CFResponse<T: Decodable>: Decodable {
+    let success: Bool
+    let errors: [CFErrorBody]
+    let result: T?
+    let result_info: CFResultInfo?
+}
+
+// MARK: - アカウント / ゾーン
+
+struct CFAccount: Decodable, Identifiable {
+    let id: String
+    let name: String
+    let type: String?
+}
+
+struct CFZonePlan: Decodable {
+    let name: String?
+}
+
+struct CFZone: Decodable, Identifiable {
+    let id: String
+    let name: String
+    let status: String?
+    let type: String?
+    let plan: CFZonePlan?
+}
+
+// MARK: - Workers
+
+struct CFWorkerScript: Decodable, Identifiable {
+    let id: String
+    let created_on: String?
+    let modified_on: String?
+    let compatibility_date: String?
+    let usage_model: String?
+    let handlers: [String]?
+}
+
+struct CFBinding: Decodable {
+    let type: String?
+    let name: String?
+    // バインディングは種類ごとに形が違うので、未知のキーは無視する
+}
+
+struct CFObservability: Decodable {
+    let enabled: Bool?
+    let logsEnabled: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case enabled
+        case logs
+    }
+    private struct LogsBox: Decodable { let enabled: Bool? }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled)
+        logsEnabled = try c.decodeIfPresent(LogsBox.self, forKey: .logs)?.enabled
+    }
+}
+
+struct CFWorkerSettings: Decodable {
+    let compatibility_date: String?
+    let usage_model: String?
+    let bindings: [CFBinding]?
+    let observability: CFObservability?
+}
+
+// MARK: - カスタムドメイン
+
+struct CFCustomDomain: Decodable, Identifiable {
+    let id: String
+    let hostname: String
+    let service: String?
+    let zone_name: String?
+    let zone_id: String?
+    let enabled: Bool?
+}
+
+// MARK: - DNS レコード
+
+struct CFDNSData: Decodable {
+    // SRV / CAA などで使う data オブジェクト（表示用に主要キーだけ拾う）
+    let target: String?
+    let priority: Int?
+    let weight: Int?
+    let port: Int?
+    let service: String?
+    let proto: String?
+    let name: String?
+    let flags: Int?
+    let tag: String?
+    let value: String?
+}
+
+struct CFDNSRecord: Decodable, Identifiable {
+    let id: String
+    let type: String
+    let name: String
+    let content: String?
+    let ttl: Int?
+    let proxied: Bool?
+    let proxiable: Bool?
+    let priority: Int?
+    let comment: String?
+    let data: CFDNSData?
+    let created_on: String?
+    let modified_on: String?
+
+    var ttlDisplay: String {
+        guard let ttl else { return "—" }
+        return ttl == 1 ? "自動" : "\(ttl)秒"
+    }
+
+    /// 一覧表示用（content が無いタイプは data から組み立てる）
+    var contentDisplay: String {
+        if let content, !content.isEmpty { return content }
+        if let d = data {
+            if let target = d.target {
+                var parts: [String] = []
+                if let priority = d.priority { parts.append("\(priority)") }
+                if let weight = d.weight { parts.append("\(weight)") }
+                if let port = d.port { parts.append("\(port)") }
+                parts.append(target)
+                return parts.joined(separator: " ")
+            }
+            if let value = d.value { return "\(d.flags ?? 0) \(d.tag ?? "") \(value)" }
+        }
+        return "—"
+    }
+}
+
+struct CFDeleteResult: Decodable {
+    let id: String?
+}
+
+struct CFPurgeResult: Decodable {
+    let id: String?
+}
+
+// MARK: - WAF ルールセット / ルール
+
+struct CFRuleset: Decodable, Identifiable {
+    let id: String
+    let name: String?
+    let phase: String?
+    let kind: String?
+}
+
+struct CFWAFRule: Decodable, Identifiable {
+    let id: String
+    let description: String?
+    let action: String?
+    let enabled: Bool?
+    let expression: String?
+}
+
+struct CFRulesetDetail: Decodable {
+    let id: String
+    let rules: [CFWAFRule]?
+}
+
+// MARK: - Analytics
+
+struct UAStat: Identifiable {
+    let userAgent: String
+    let count: Int
+    var id: String { userAgent }
+}
+
+struct AnalyticsSummary {
+    let totalRequests: Int
+    let topUserAgents: [UAStat]
+}
+
+// MARK: - 日付表示ヘルパー
+
+enum DateDisplay {
+    private static let parser: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+    private static let parserPlain: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+    private static let display: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ja_JP")
+        f.dateFormat = "yyyy/MM/dd HH:mm"
+        return f
+    }()
+
+    static func format(_ iso: String?) -> String {
+        guard let iso, !iso.isEmpty else { return "—" }
+        if let d = parser.date(from: iso) ?? parserPlain.date(from: iso) {
+            return display.string(from: d)
+        }
+        return iso
+    }
+}
