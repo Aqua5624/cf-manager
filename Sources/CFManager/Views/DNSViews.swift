@@ -1,6 +1,8 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// DNS レコード一覧（全ページ取得）＋検索・タイプ絞り込み・追加/編集/削除
+/// ＋ゾーンファイル（BIND形式）のインポート / エクスポート
 struct DNSRecordsView: View {
     @EnvironmentObject var auth: AuthStore
     let zone: CFZone
@@ -13,6 +15,19 @@ struct DNSRecordsView: View {
     @State private var showingCreate = false
     @State private var deletingRecord: CFDNSRecord?
     @State private var actionError: String?
+    // ゾーンファイルのインポート / エクスポート用
+    @State private var showingExport = false
+    @State private var exportText = ""
+    @State private var exportFileURL: URL?
+    @State private var showingImporter = false
+    @State private var pendingImport: PendingImport?
+    @State private var infoMessage: String?
+    @State private var isTransferring = false
+
+    private struct PendingImport {
+        let data: Data
+        let filename: String
+    }
 
     static let types = ["A", "AAAA", "CNAME", "MX", "TXT", "NS", "SRV", "CAA", "PTR"]
 
@@ -59,11 +74,57 @@ struct DNSRecordsView: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button {
+                        Task { await exportZoneFile() }
+                    } label: { Label("エクスポート", systemImage: "square.and.arrow.up") }
+                    Button {
+                        showingImporter = true
+                    } label: { Label("インポート", systemImage: "square.and.arrow.down") }
+                } label: {
+                    Label("ファイル", systemImage: "doc")
+                }
+                .buttonStyle(.glass)
+                .disabled(isTransferring)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Button { showingCreate = true } label: {
                     Label("追加", systemImage: "plus")
                 }
                 .buttonStyle(.glass)
             }
+        }
+        .sheet(isPresented: $showingExport) {
+            DNSExportView(zoneName: zone.name, text: exportText, fileURL: exportFileURL)
+        }
+        .fileImporter(isPresented: $showingImporter,
+                      allowedContentTypes: [.plainText, .text],
+                      allowsMultipleSelection: false) { result in
+            handleImportSelection(result)
+        }
+        .confirmationDialog(
+            "このファイルをインポートしますか？",
+            isPresented: Binding(get: { pendingImport != nil },
+                                 set: { if !$0 { pendingImport = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("インポートする") {
+                if let pending = pendingImport {
+                    pendingImport = nil
+                    Task { await performImport(pending) }
+                }
+            }
+            Button("キャンセル", role: .cancel) { pendingImport = nil }
+        } message: {
+            if let pendingImport {
+                Text("ファイル「\(pendingImport.filename)」内のレコードが、このゾーン（\(zone.name)）に追加されます。既存のレコードは削除されません。")
+            }
+        }
+        .alert("完了", isPresented: Binding(get: { infoMessage != nil },
+                                            set: { if !$0 { infoMessage = nil } })) {
+            Button("OK") { infoMessage = nil }
+        } message: {
+            Text(infoMessage ?? "")
         }
         .sheet(isPresented: $showingCreate) {
             DNSRecordFormView(zone: zone, record: nil) { Task { await load() } }
@@ -165,6 +226,96 @@ struct DNSRecordsView: View {
             records.removeAll { $0.id == record.id }
         } catch {
             actionError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    // MARK: ゾーンファイルのエクスポート / インポート
+
+    private func exportZoneFile() async {
+        guard let api = auth.api else { return }
+        isTransferring = true
+        defer { isTransferring = false }
+        do {
+            let text = try await api.exportDNSRecords(zoneId: zone.id)
+            // 共有用に一時ファイルへ書き出す（ファイル名は <ゾーン名>.txt）
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("\(zone.name).txt")
+            try text.write(to: url, atomically: true, encoding: .utf8)
+            exportFileURL = url
+            exportText = text
+            showingExport = true
+        } catch {
+            actionError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    private func handleImportSelection(_ result: Result<[URL], Error>) {
+        switch result {
+        case .failure(let error):
+            actionError = "ファイルの読み込みに失敗しました。\(error.localizedDescription)"
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let data = try Data(contentsOf: url)
+                pendingImport = PendingImport(data: data, filename: url.lastPathComponent)
+            } catch {
+                actionError = "ファイルの読み込みに失敗しました。\(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func performImport(_ pending: PendingImport) async {
+        guard let api = auth.api else { return }
+        isTransferring = true
+        defer { isTransferring = false }
+        do {
+            let result = try await api.importDNSRecords(
+                zoneId: zone.id, fileData: pending.data, filename: pending.filename)
+            if let added = result.added {
+                infoMessage = "\(added) 件のレコードをインポートしました"
+            } else {
+                infoMessage = "インポートが完了しました"
+            }
+            await load()
+        } catch {
+            actionError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+}
+
+// MARK: - エクスポート結果（ゾーンファイルの表示と共有）
+
+struct DNSExportView: View {
+    @Environment(\.dismiss) private var dismiss
+    let zoneName: String
+    let text: String
+    let fileURL: URL?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                Text(text.isEmpty ? "（空のゾーンファイルでした）" : text)
+                    .font(.system(.caption, design: .monospaced))
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+            }
+            .navigationTitle("ゾーンファイル")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("閉じる") { dismiss() }
+                }
+                if let fileURL {
+                    ToolbarItem(placement: .confirmationAction) {
+                        ShareLink(item: fileURL) {
+                            Label("共有", systemImage: "square.and.arrow.up")
+                        }
+                    }
+                }
+            }
         }
     }
 }

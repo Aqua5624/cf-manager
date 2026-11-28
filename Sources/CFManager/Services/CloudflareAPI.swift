@@ -245,6 +245,45 @@ func deleteDNSRecord(zoneId: String, recordId: String) async throws {
 try await delete("/zones/\(zoneId)/dns_records/\(recordId)")
 }
 
+// MARK: DNS ゾーンファイルのインポート / エクスポート
+
+/// エクスポートは JSON エンベロープではなく BIND 形式の平文がそのまま返る。
+/// エラー時（4xx）は send() が JSON の errors を拾って日本語エラーに変換する。
+func exportDNSRecords(zoneId: String) async throws -> String {
+let data = try await send(makeRequest(method: "GET", path: "/zones/\(zoneId)/dns_records/export"))
+guard let text = String(data: data, encoding: .utf8) else { throw APIError.decoding }
+return text
+}
+
+private struct DNSImportResult: Decodable {
+let recsAdded: Int?
+let totalRecordsAdded: Int?
+
+enum CodingKeys: String, CodingKey {
+case recsAdded = "recs_added"
+case totalRecordsAdded = "total_records_added"
+}
+}
+
+/// インポートは multipart/form-data でファイルフィールド名 `file` を送る。
+/// 戻り値は追加された件数（API が返さない場合は nil）。
+func importDNSRecords(zoneId: String, fileData: Data, filename: String) async throws -> (added: Int?) {
+let boundary = "----CFManagerBoundary\(UUID().uuidString)"
+var req = makeRequest(method: "POST", path: "/zones/\(zoneId)/dns_records/import")
+req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+var body = Data()
+body.append("--\(boundary)\r\n".data(using: .utf8)!)
+body.append("Content-Disposition: form-data; name=\"file\"; filename=\"\(filename)\"\r\n".data(using: .utf8)!)
+body.append("Content-Type: text/plain\r\n\r\n".data(using: .utf8)!)
+body.append(fileData)
+body.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
+req.httpBody = body
+let data = try await send(req)
+let decoded: CFResponse<DNSImportResult> = try decode(data)
+guard let result = decoded.result else { throw APIError.decoding }
+return (result.recsAdded ?? result.totalRecordsAdded)
+}
+
 // MARK: ゾーン設定 / 制御（開発モード・攻撃対応モード・一時停止・DNSSEC）
 
 /// ゾーン設定を1つ読む（development_mode / security_level など）。
