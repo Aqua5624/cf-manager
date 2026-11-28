@@ -8,8 +8,14 @@ struct CFManagerApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(auth)
+                .tint(.cfOrange)
         }
     }
+}
+
+extension Color {
+    /// Cloudflare オレンジ（アプリのアクセント色、Aqua 指定 #F48120）
+    static let cfOrange = Color(red: 244.0 / 255.0, green: 129.0 / 255.0, blue: 32.0 / 255.0)
 }
 
 /// アプリ全体の背景（Liquid Glass 向けグラデーション）
@@ -17,9 +23,9 @@ struct GlassBackground: View {
     var body: some View {
         LinearGradient(
             colors: [
-                Color(red: 0.98, green: 0.55, blue: 0.25),
-                Color(red: 0.35, green: 0.45, blue: 0.95),
-                Color(red: 0.10, green: 0.12, blue: 0.30),
+                Color.cfOrange,
+                Color(red: 0.45, green: 0.22, blue: 0.08),
+                Color(red: 0.08, green: 0.06, blue: 0.05),
             ],
             startPoint: .topLeading, endPoint: .bottomTrailing
         )

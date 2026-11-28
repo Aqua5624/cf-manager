@@ -63,7 +63,7 @@ struct OverviewView: View {
             columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
             spacing: 12
         ) {
-            statCard(icon: "globe", color: .blue,
+            statCard(icon: "globe", color: .cfOrange,
                      value: "\(zoneTotalCount ?? zones.count)", label: "ドメイン")
             statCard(icon: "checkmark.circle.fill", color: .green,
                      value: "\(zones.filter { $0.status == "active" }.count)", label: "アクティブ")

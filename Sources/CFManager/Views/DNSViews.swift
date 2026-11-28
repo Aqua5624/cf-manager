@@ -62,7 +62,7 @@ struct DNSRecordsView: View {
                                 Button {
                                     editingRecord = record
                                 } label: { Label("編集", systemImage: "pencil") }
-                                    .tint(.blue)
+                                    .tint(.cfOrange)
                             }
                             .listRowBackground(Color.white.opacity(0.08))
                     }
