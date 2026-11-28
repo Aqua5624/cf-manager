@@ -11,21 +11,21 @@ case decoding
 
 var errorDescription: String? {
 switch self {
-case.unauthorized(let detail):
+case .unauthorized(let detail):
 return "認証に失敗しました（401）。認証情報が正しいか確認してください。\(detail)"
-case.forbidden(let detail):
+case .forbidden(let detail):
 return "権限がありません（403）。トークンに必要な権限が付いているか確認してください。\(detail)"
-case.http(let code, let detail):
+case .http(let code, let detail):
 return "サーバーエラー（\(code)）。\(detail)"
-case.network(let detail):
+case .network(let detail):
 return "通信に失敗しました。\(detail)"
-case.decoding:
+case .decoding:
 return "レスポンスの読み取りに失敗しました"
 }
 }
 
 var isForbidden: Bool {
-if case.forbidden = self { return true}
+if case .forbidden = self { return true }
 return false
 }
 }
@@ -46,7 +46,7 @@ private let base = "https://api.cloudflare.com/client/v4"
 init(credentials: Credentials) {
 self.credentials = credentials
 let config = URLSessionConfiguration.ephemeral // キャッシュに認証付きレスポンスを残さない
-config.requestCachePolicy =.reloadIgnoringLocalCacheData
+config.requestCachePolicy = .reloadIgnoringLocalCacheData
 self.session = URLSession(configuration: config)
 }
 
@@ -57,11 +57,11 @@ var req = URLRequest(url: URL(string: base + path)!)
 req.httpMethod = method
 req.setValue("application/json", forHTTPHeaderField: "Content-Type")
 switch credentials.method {
-case.token:
-req.setValue("Bearer \(credentials.token?? "")", forHTTPHeaderField: "Authorization")
-case.global:
-req.setValue(credentials.email?? "", forHTTPHeaderField: "X-Auth-Email")
-req.setValue(credentials.apiKey?? "", forHTTPHeaderField: "X-Auth-Key")
+case .token:
+req.setValue("Bearer \(credentials.token ?? "")", forHTTPHeaderField: "Authorization")
+case .global:
+req.setValue(credentials.email ?? "", forHTTPHeaderField: "X-Auth-Email")
+req.setValue(credentials.apiKey ?? "", forHTTPHeaderField: "X-Auth-Key")
 }
 req.httpBody = body
 return req
@@ -78,7 +78,7 @@ throw APIError.network(error.localizedDescription)
 guard let http = response as? HTTPURLResponse else {
 throw APIError.network("応答がありませんでした")
 }
-if!(200...299).contains(http.statusCode) {
+if !(200...299).contains(http.statusCode) {
 let detail = Self.errorDetail(from: data)
 switch http.statusCode {
 case 401: throw APIError.unauthorized(detail)
@@ -101,8 +101,8 @@ private func decode<T: Decodable>(_ data: Data) throws -> CFResponse<T> {
 guard let decoded = try? JSONDecoder().decode(CFResponse<T>.self, from: data) else {
 throw APIError.decoding
 }
-if!decoded.success {
-throw APIError.http(0, decoded.errors.first?.message?? "不明なエラー")
+if !decoded.success {
+throw APIError.http(0, decoded.errors.first?.message ?? "不明なエラー")
 }
 return decoded
 }
@@ -155,7 +155,7 @@ var page = 1
 var totalPages = 1
 var totalCount: Int? = nil
 repeat {
-let separator = path.contains("?")? "&": "?"
+let separator = path.contains("?") ? "&" : "?"
 let data = try await send(makeRequest(
 method: "GET",
 path: "\(path)\(separator)page=\(page)&per_page=\(perPage)"))
@@ -163,8 +163,8 @@ let decoded: CFResponse<[T]> = try decode(data)
 guard let result = decoded.result else { throw APIError.decoding}
 all.append(contentsOf: result)
 if let info = decoded.result_info {
-totalPages = info.total_pages?? page
-totalCount = info.total_count?? totalCount
+totalPages = info.total_pages ?? page
+totalCount = info.total_count ?? totalCount
 } else {
 totalPages = page // result_info が無ければ1ページで終わり
 }
@@ -179,9 +179,9 @@ return (all, totalCount)
 static func verify(credentials: Credentials) async throws {
 let api = CloudflareAPI(credentials: credentials)
 switch credentials.method {
-case.token:
+case .token:
 let _: TokenVerifyResult = try await api.get("/user/tokens/verify")
-case.global:
+case .global:
 let _: UserResult = try await api.get("/user")
 }
 }
@@ -219,7 +219,7 @@ try await fetchAllPages("/accounts/\(accountId)/workers/scripts", perPage: 100).
 }
 
 func fetchWorkerSettings(accountId: String, scriptName: String) async throws -> CFWorkerSettings {
-let name = scriptName.addingPercentEncoding(withAllowedCharacters:.urlPathAllowed)?? scriptName
+let name = scriptName.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? scriptName
 return try await get("/accounts/\(accountId)/workers/scripts/\(name)/settings")
 }
 
@@ -328,7 +328,7 @@ guard let target = rulesets.first(where: { $0.phase == "http_request_firewall_cu
 return []
 }
 let detail: CFRulesetDetail = try await get("/zones/\(zoneId)/rulesets/\(target.id)")
-return detail.rules?? []
+return detail.rules ?? []
 }
 
 // MARK: Analytics（GraphQL、防御的にパース。失敗したら nil）
@@ -369,13 +369,13 @@ let viewer = dataObj["viewer"] as? [String: Any],
 let zones = viewer["zones"] as? [[String: Any]],
 let zone = zones.first else { return nil}
 
-let total = (zone["totals"] as? [[String: Any]])?.first?["count"] as? Int?? 0
+let total = (zone["totals"] as? [[String: Any]])?.first?["count"] as? Int ?? 0
 var uas: [UAStat] = []
-for group in (zone["topUA"] as? [[String: Any]]?? []) {
-let count = group["count"] as? Int?? 0
+for group in (zone["topUA"] as? [[String: Any]] ?? []) {
+let count = group["count"] as? Int ?? 0
 let dims = group["dimensions"] as? [String: Any]
-let ua = (dims?["userAgent"] as? String)?? "(不明)"
-if!ua.isEmpty { uas.append(UAStat(userAgent: ua, count: count))}
+let ua = (dims?["userAgent"] as? String) ?? "(不明)"
+if !ua.isEmpty { uas.append(UAStat(userAgent: ua, count: count)) }
 }
 return AnalyticsSummary(totalRequests: total, topUserAgents: uas)
 }
