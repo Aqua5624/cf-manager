@@ -157,6 +157,8 @@ struct DNSRecordsView: View {
             Text(actionError ?? "")
         }
         .task { await load() }
+        .navigationTitle("DNS")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private var filterBar: some View {

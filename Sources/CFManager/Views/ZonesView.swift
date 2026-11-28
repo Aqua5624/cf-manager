@@ -57,39 +57,67 @@ struct ZonesView: View {
     }
 }
 
-// MARK: - ゾーン詳細（DNS / WAF / アクセス解析 / 基本操作と制御）
+// MARK: - ゾーン詳細（各セクションへのメニュー一覧）
 
 struct ZoneDetailView: View {
     let zone: CFZone
-    @State private var section: Section = .dns
-
-    enum Section: String, CaseIterable {
-        case dns = "DNS"
-        case waf = "WAF"
-        case analytics = "アクセス解析"
-        case actions = "基本操作と制御"
-    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Picker("表示内容", selection: $section) {
-                ForEach(Section.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(zone.name).font(.title3.bold())
+                    Text("ステータス：\(zone.status ?? "—")")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Text("プラン：\(zone.plan?.name ?? "—")")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    if let servers = zone.nameServers, !servers.isEmpty {
+                        Text("ネームサーバー：\(servers.joined(separator: ", "))")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, 4)
             }
-            .pickerStyle(.segmented)
-            .padding()
-            switch section {
-            case .dns:
-                DNSRecordsView(zone: zone)
-            case .waf:
-                WAFRulesView(zone: zone)
-            case .analytics:
-                AnalyticsView(zone: zone)
-            case .actions:
-                ZoneActionsView(zone: zone)
+            Section {
+                menuRow(icon: "network", title: "DNS",
+                        subtitle: "レコードの追加・編集・削除、ゾーンファイル") {
+                    DNSRecordsView(zone: zone)
+                }
+                menuRow(icon: "shield", title: "WAF",
+                        subtitle: "ルールセットの確認") {
+                    WAFRulesView(zone: zone)
+                }
+                menuRow(icon: "chart.bar", title: "アクセス解析",
+                        subtitle: "リクエスト数と User-Agent") {
+                    AnalyticsView(zone: zone)
+                }
+                menuRow(icon: "slider.horizontal.3", title: "基本操作と制御",
+                        subtitle: "開発モード・攻撃対応モード・一時停止・キャッシュ") {
+                    ZoneActionsView(zone: zone)
+                }
             }
         }
         .navigationTitle(zone.name)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func menuRow<Destination: View>(icon: String, title: String, subtitle: String,
+                                            @ViewBuilder destination: () -> Destination) -> some View {
+        NavigationLink {
+            destination()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.title3)
+                    .foregroundStyle(Color.cfOrange)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.body)
+                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.vertical, 4)
+        }
     }
 }
 
@@ -148,6 +176,8 @@ struct WAFRulesView: View {
         }
         .refreshable { await load() }
         .task { await load() }
+        .navigationTitle("WAF")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func load() async {
@@ -228,6 +258,8 @@ struct AnalyticsView: View {
             .padding()
         }
         .task(id: days) { await load() }
+        .navigationTitle("アクセス解析")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func load() async {
@@ -437,6 +469,8 @@ struct ZoneActionsView: View {
             Button("パージする", role: .destructive) { Task { await purgeFiles() } }
             Button("キャンセル", role: .cancel) {}
         }
+        .navigationTitle("基本操作と制御")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func purgeAll() async {
