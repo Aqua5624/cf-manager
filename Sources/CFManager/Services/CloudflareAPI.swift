@@ -267,7 +267,7 @@ case totalRecordsAdded = "total_records_added"
 
 /// インポートは multipart/form-data でファイルフィールド名 `file` を送る。
 /// 戻り値は追加された件数（API が返さない場合は nil）。
-func importDNSRecords(zoneId: String, fileData: Data, filename: String) async throws -> (added: Int?) {
+func importDNSRecords(zoneId: String, fileData: Data, filename: String) async throws -> Int? {
 let boundary = "----CFManagerBoundary\(UUID().uuidString)"
 var req = makeRequest(method: "POST", path: "/zones/\(zoneId)/dns_records/import")
 req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")

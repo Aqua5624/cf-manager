@@ -271,9 +271,9 @@ struct DNSRecordsView: View {
         isTransferring = true
         defer { isTransferring = false }
         do {
-            let result = try await api.importDNSRecords(
+            let addedCount = try await api.importDNSRecords(
                 zoneId: zone.id, fileData: pending.data, filename: pending.filename)
-            if let added = result.added {
+            if let added = addedCount {
                 infoMessage = "\(added) 件のレコードをインポートしました"
             } else {
                 infoMessage = "インポートが完了しました"
