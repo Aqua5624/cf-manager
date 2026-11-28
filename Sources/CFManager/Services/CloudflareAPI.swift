@@ -194,6 +194,16 @@ try await fetchAllPages("/zones", perPage: 50)
 return (result.items, result.totalCount)
 }
 
+// MARK: 監査ログ（最近のアクティビティ）
+
+/// アカウントの監査ログ先頭ページ（per_page=20）。権限によっては 403 になるため、
+/// 呼び出し側（概要画面）で失敗を握りつぶしてセクションごと隠す前提。
+/// 並びは信用せず、画面側で日時降順に並べ直す。
+func fetchAuditLogs(accountId: String) async throws -> [CFAuditLog] {
+let logs: [CFAuditLog] = try await get("/accounts/\(accountId)/audit_logs?per_page=20&page=1")
+return logs
+}
+
 // MARK: Workers / カスタムドメイン（アカウント単位。画面側で全アカウント集約）
 
 func fetchWorkers(accountId: String) async throws -> [CFWorkerScript] {

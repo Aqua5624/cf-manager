@@ -8,6 +8,8 @@ struct OverviewView: View {
     @State private var zoneTotalCount: Int?
     @State private var workerCount: Int?
     @State private var domainCount: Int?
+    @State private var activityLogs: [CFAuditLog] = []
+    @State private var activityForbidden = false
     @State private var isLoading = true
     @State private var errorMessage: String?
 
@@ -20,8 +22,9 @@ struct OverviewView: View {
                     } else if let errorMessage {
                         ErrorCard(message: errorMessage)
                     } else {
+                        statsGrid
                         authCard
-                        countsRow
+                        activitySection
                         zonesCard
                         accountsCard
                     }
@@ -53,20 +56,98 @@ struct OverviewView: View {
         }
     }
 
-    private var countsRow: some View {
-        HStack(spacing: 12) {
-            countCard(title: "ゾーン", value: zoneTotalCount.map(String.init) ?? "\(zones.count)", note: "API総件数")
-            countCard(title: "Workers", value: workerCount.map(String.init) ?? "—", note: "全アカウント")
-            countCard(title: "ドメイン", value: domainCount.map(String.init) ?? "—", note: "Workers用")
+    /// 上部の統計グリッド（2x2）。すべて既に取得済みのデータから数える。
+    /// 開発モードはゾーンごとの設定取得が要るので、余分なリクエストを撃たず Workers 件数にする。
+    private var statsGrid: some View {
+        LazyVGrid(
+            columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
+            spacing: 12
+        ) {
+            statCard(icon: "globe", color: .blue,
+                     value: "\(zoneTotalCount ?? zones.count)", label: "ドメイン")
+            statCard(icon: "checkmark.circle.fill", color: .green,
+                     value: "\(zones.filter { $0.status == "active" }.count)", label: "アクティブ")
+            statCard(icon: "pause.circle.fill", color: .orange,
+                     value: "\(zones.filter { $0.status == "paused" }.count)", label: "一時停止中")
+            statCard(icon: "hammer.fill", color: .orange,
+                     value: workerCount.map(String.init) ?? "—", label: "Workers")
         }
     }
 
-    private func countCard(title: String, value: String, note: String) -> some View {
+    private func statCard(icon: String, color: Color, value: String, label: String) -> some View {
         GlassCard {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(value).font(.title2.bold())
-                Text(title).font(.caption.bold())
-                Text(note).font(.caption2).foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.title2)
+                    .foregroundStyle(color)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(value).font(.title.bold())
+                    Text(label).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    /// 最近のアクティビティ（監査ログ）。取得に失敗したら全体は落とさず、
+    /// 403 の時だけ小さく注記し、それ以外はセクションごと出さない。
+    @ViewBuilder
+    private var activitySection: some View {
+        if !activityLogs.isEmpty {
+            GlassCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("最近のアクティビティ", systemImage: "clock.arrow.circlepath")
+                        .font(.headline)
+                    ForEach(activityLogs) { log in
+                        activityRow(log)
+                        if log.id != activityLogs.last?.id { Divider() }
+                    }
+                }
+            }
+        } else if activityForbidden {
+            Text("最近のアクティビティ：権限がありません（監査ログの読み取り権限が必要です）")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
+        }
+    }
+
+    private func activityRow(_ log: CFAuditLog) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(log.displayTitle)
+                    .font(.subheadline.bold())
+                    .lineLimit(2)
+                Spacer()
+                if let succeeded = log.succeeded {
+                    HStack(spacing: 3) {
+                        Image(systemName: succeeded ? "checkmark.circle.fill" : "xmark.circle.fill")
+                        Text(succeeded ? "成功" : "失敗")
+                    }
+                    .font(.caption2.bold())
+                    .foregroundStyle(succeeded ? .green : .red)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .glassEffect(.regular, in: .capsule)
+                }
+            }
+            if let resourceType = log.resourceType, !resourceType.isEmpty {
+                Text(resourceType)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            HStack(spacing: 6) {
+                if let email = log.actorEmail, !email.isEmpty {
+                    Text(email)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer()
+                Text(DateDisplay.format(log.whenISO))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -134,9 +215,31 @@ struct OverviewView: View {
             }
             workerCount = workers
             domainCount = domains
+            await loadActivity(api: api)
         } catch {
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
         isLoading = false
+    }
+
+    /// 監査ログは全アカウント分を集めて新しい順に最大20件。
+    /// 失敗しても概要全体は落とさない（403 の時だけ注記フラグを立てる）。
+    private func loadActivity(api: CloudflareAPI) async {
+        var merged: [CFAuditLog] = []
+        var sawForbidden = false
+        var sawSuccess = false
+        for account in accounts {
+            do {
+                merged.append(contentsOf: try await api.fetchAuditLogs(accountId: account.id))
+                sawSuccess = true
+            } catch let error as APIError {
+                if error.isForbidden { sawForbidden = true }
+            } catch {
+                // 監査ログの失敗は静かに無視する
+            }
+        }
+        merged.sort { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+        activityLogs = Array(merged.prefix(20))
+        activityForbidden = !sawSuccess && sawForbidden
     }
 }

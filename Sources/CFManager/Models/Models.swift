@@ -191,6 +191,86 @@ struct AnalyticsSummary {
     let topUserAgents: [UAStat]
 }
 
+// MARK: - 監査ログ（最近のアクティビティ）
+
+/// アカウント監査ログ1件。API の版によって形が揺れるので防御的にパースする。
+/// - action は {type, description} オブジェクト、または文字列のことがある
+/// - 成功可否はトップレベルの success、または result.success に入ることがある
+/// - 日時は when / timestamp / created_at のどれか
+struct CFAuditLog: Decodable, Identifiable {
+    let id: String
+    let actionDescription: String?
+    let actionType: String?
+    let resourceType: String?
+    let actorEmail: String?
+    let whenISO: String?
+    let succeeded: Bool?
+
+    /// 一覧の見出し（例：Rulesets Update のような説明文を優先）
+    var displayTitle: String {
+        if let actionDescription, !actionDescription.isEmpty { return actionDescription }
+        if let actionType, !actionType.isEmpty { return actionType }
+        return "アクティビティ"
+    }
+
+    var date: Date? { DateDisplay.parse(whenISO) }
+
+    private struct ActionBox: Decodable {
+        let type: String?
+        let description: String?
+    }
+    private struct ActorBox: Decodable {
+        let email: String?
+    }
+    private struct ResourceBox: Decodable {
+        let type: String?
+    }
+    private struct ResultBox: Decodable {
+        let success: Bool?
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, action, actor, resource, success, result
+        case when, timestamp, created_at
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        if let s = try? c.decode(String.self, forKey: .id) {
+            id = s
+        } else if let n = try? c.decode(Int.self, forKey: .id) {
+            id = String(n)
+        } else {
+            id = UUID().uuidString
+        }
+        if let box = try? c.decode(ActionBox.self, forKey: .action) {
+            actionDescription = box.description
+            actionType = box.type
+        } else {
+            actionDescription = nil
+            actionType = try? c.decode(String.self, forKey: .action)
+        }
+        if let box = try? c.decode(ActorBox.self, forKey: .actor) {
+            actorEmail = box.email
+        } else {
+            actorEmail = try? c.decode(String.self, forKey: .actor)
+        }
+        if let box = try? c.decode(ResourceBox.self, forKey: .resource) {
+            resourceType = box.type
+        } else {
+            resourceType = try? c.decode(String.self, forKey: .resource)
+        }
+        if let top = try? c.decode(Bool.self, forKey: .success) {
+            succeeded = top
+        } else {
+            succeeded = (try? c.decode(ResultBox.self, forKey: .result))?.success
+        }
+        whenISO = (try? c.decode(String.self, forKey: .when))
+            ?? (try? c.decode(String.self, forKey: .timestamp))
+            ?? (try? c.decode(String.self, forKey: .created_at))
+    }
+}
+
 // MARK: - 日付表示ヘルパー
 
 enum DateDisplay {
@@ -211,9 +291,14 @@ enum DateDisplay {
         return f
     }()
 
+    static func parse(_ iso: String?) -> Date? {
+        guard let iso, !iso.isEmpty else { return nil }
+        return parser.date(from: iso) ?? parserPlain.date(from: iso)
+    }
+
     static func format(_ iso: String?) -> String {
         guard let iso, !iso.isEmpty else { return "—" }
-        if let d = parser.date(from: iso) ?? parserPlain.date(from: iso) {
+        if let d = parse(iso) {
             return display.string(from: d)
         }
         return iso
