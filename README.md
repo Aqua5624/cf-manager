@@ -3,7 +3,7 @@
 Cloudflare を iPhone から管理するための非公式アプリ。ブラウザでダッシュボードを開くのが面倒、を解消するために作った。Liquid Glass デザイン、**iOS 26 以降専用**。
 
 - バンドルID：`com.aqua5624.CFM`
-- バージョン：0.1.0
+- バージョン：0.1.1
 - 通信先は端末から `api.cloudflare.com` へ直接。自前サーバーは経由しない
 
 ## できること（v0.1）
@@ -68,7 +68,7 @@ CF Manager はこの欠陥を踏まないよう、一覧系はすべて **ペー
 Mac 不要。GitHub Actions（macos-26 / Xcode 26）で署名なし IPA をビルドする。
 
 1. このリポジトリに push すると `Build unsigned IPA` ワークフローが走る
-2. Release `ipa-latest` に `CFManager-unsigned-v0.1.0.ipa` が置かれる
+2. Release `ipa-latest` に `CFManager-unsigned-v0.1.1.ipa` が置かれる
 3. AltStore Classic または LiveContainer で署名してインストール（**iOS 26 以降**が必要）
 
 プロジェクトファイル（`CFManager.xcodeproj/project.pbxproj`）は `tools/gen_pbxproj.py` で生成している。ソースを追加したら生成スクリプトの `sources` にも追加して再実行すること。

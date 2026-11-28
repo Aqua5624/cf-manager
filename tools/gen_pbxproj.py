@@ -230,7 +230,7 @@ def tgt_config(cid, name):
     out.append('\t\t\t\t\t"$(inherited)",')
     out.append('\t\t\t\t\t"@executable_path/Frameworks",')
     out.append("\t\t\t\t);")
-    out.append("\t\t\t\tMARKETING_VERSION = 0.1.0;")
+    out.append("\t\t\t\tMARKETING_VERSION = 0.1.1;")
     out.append("\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.aqua5624.CFM;")
     out.append('\t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";')
     out.append("\t\t\t\tSWIFT_EMBED_LIBRARIES = YES;")

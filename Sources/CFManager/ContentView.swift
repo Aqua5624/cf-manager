@@ -80,13 +80,7 @@ struct MainTabView: View {
             Tab("概要", systemImage: "square.grid.2x2.fill") {
                 OverviewView()
             }
-            Tab("Workers", systemImage: "hammer.fill") {
-                WorkersView()
-            }
             Tab("ドメイン", systemImage: "globe") {
-                DomainsView()
-            }
-            Tab("ゾーン", systemImage: "shield.fill") {
                 ZonesView()
             }
             Tab("設定", systemImage: "gearshape.fill") {

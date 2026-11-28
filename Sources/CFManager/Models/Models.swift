@@ -30,10 +30,21 @@ struct CFAccount: Decodable, Identifiable {
     let id: String
     let name: String
     let type: String?
+
+    /// JSONSerialization からの手動マッピング用（CloudflareAPI.fetchAccounts）
+    init(id: String, name: String, type: String?) {
+        self.id = id
+        self.name = name
+        self.type = type
+    }
 }
 
 struct CFZonePlan: Decodable {
     let name: String?
+
+    init(name: String?) {
+        self.name = name
+    }
 }
 
 struct CFZone: Decodable, Identifiable {
@@ -49,6 +60,18 @@ struct CFZone: Decodable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case id, name, status, type, paused, plan
         case nameServers = "name_servers"
+    }
+
+    /// JSONSerialization からの手動マッピング用（CloudflareAPI.fetchZones）
+    init(id: String, name: String, status: String?, type: String?,
+         paused: Bool?, nameServers: [String]?, plan: CFZonePlan?) {
+        self.id = id
+        self.name = name
+        self.status = status
+        self.type = type
+        self.paused = paused
+        self.nameServers = nameServers
+        self.plan = plan
     }
 }
 

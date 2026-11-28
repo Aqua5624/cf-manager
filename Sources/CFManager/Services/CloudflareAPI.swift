@@ -7,7 +7,7 @@ case unauthorized(String) // 401 認証エラー
 case forbidden(String) // 403 権限エラー
 case http(Int, String)
 case network(String)
-case decoding
+case decoding(String)
 
 var errorDescription: String? {
 switch self {
@@ -19,8 +19,8 @@ case .http(let code, let detail):
 return "サーバーエラー（\(code)）。\(detail)"
 case .network(let detail):
 return "通信に失敗しました。\(detail)"
-case .decoding:
-return "レスポンスの読み取りに失敗しました"
+case .decoding(let detail):
+return "レスポンスの読み取りに失敗しました（\(detail)）"
 }
 }
 
@@ -98,8 +98,12 @@ return message
 private struct EmptyResult: Decodable {}
 
 private func decode<T: Decodable>(_ data: Data) throws -> CFResponse<T> {
-guard let decoded = try? JSONDecoder().decode(CFResponse<T>.self, from: data) else {
-throw APIError.decoding
+let decoded: CFResponse<T>
+do {
+decoded = try JSONDecoder().decode(CFResponse<T>.self, from: data)
+} catch {
+let detail = String(error.localizedDescription.prefix(120))
+throw APIError.decoding(detail)
 }
 if !decoded.success {
 throw APIError.http(0, decoded.errors.first?.message ?? "不明なエラー")
@@ -110,7 +114,7 @@ return decoded
 private func get<T: Decodable>(_ path: String) async throws -> T {
 let data = try await send(makeRequest(method: "GET", path: path))
 let decoded: CFResponse<T> = try decode(data)
-guard let result = decoded.result else { throw APIError.decoding}
+guard let result = decoded.result else { throw APIError.decoding("result が空です")}
 return result
 }
 
@@ -118,7 +122,7 @@ private func post<T: Decodable>(_ path: String, jsonObject: Any) async throws ->
 let body = try JSONSerialization.data(withJSONObject: jsonObject)
 let data = try await send(makeRequest(method: "POST", path: path, body: body))
 let decoded: CFResponse<T> = try decode(data)
-guard let result = decoded.result else { throw APIError.decoding}
+guard let result = decoded.result else { throw APIError.decoding("result が空です")}
 return result
 }
 
@@ -126,7 +130,7 @@ private func put<T: Decodable>(_ path: String, jsonObject: Any) async throws -> 
 let body = try JSONSerialization.data(withJSONObject: jsonObject)
 let data = try await send(makeRequest(method: "PUT", path: path, body: body))
 let decoded: CFResponse<T> = try decode(data)
-guard let result = decoded.result else { throw APIError.decoding}
+guard let result = decoded.result else { throw APIError.decoding("result が空です")}
 return result
 }
 
@@ -134,7 +138,7 @@ private func patch<T: Decodable>(_ path: String, jsonObject: Any) async throws -
 let body = try JSONSerialization.data(withJSONObject: jsonObject)
 let data = try await send(makeRequest(method: "PATCH", path: path, body: body))
 let decoded: CFResponse<T> = try decode(data)
-guard let result = decoded.result else { throw APIError.decoding}
+guard let result = decoded.result else { throw APIError.decoding("result が空です")}
 return result
 }
 
@@ -160,7 +164,7 @@ let data = try await send(makeRequest(
 method: "GET",
 path: "\(path)\(separator)page=\(page)&per_page=\(perPage)"))
 let decoded: CFResponse<[T]> = try decode(data)
-guard let result = decoded.result else { throw APIError.decoding}
+guard let result = decoded.result else { throw APIError.decoding("result が空です")}
 all.append(contentsOf: result)
 if let info = decoded.result_info {
 totalPages = info.total_pages ?? page
@@ -191,15 +195,70 @@ private struct UserResult: Decodable { let id: String?; let email: String?}
 
 // MARK: アカウント / ゾーン（全ページ・全アカウント前提）
 
+/// JSONSerialization ベースの全ページ取得。エンベロープを辞書として防御的に読むので、
+/// Decodable の型不一致で一覧全体が落ちることがない（ゾーン/アカウント専用）。
+private func fetchAllPagesRaw(_ path: String, perPage: Int)
+async throws -> (items: [[String: Any]], totalCount: Int?)
+{
+var all: [[String: Any]] = []
+var page = 1
+var totalPages = 1
+var totalCount: Int? = nil
+repeat {
+let separator = path.contains("?") ? "&" : "?"
+let data = try await send(makeRequest(
+method: "GET",
+path: "\(path)\(separator)page=\(page)&per_page=\(perPage)"))
+guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+throw APIError.decoding("JSON として読み取れませんでした")
+}
+if let success = root["success"] as? Bool, !success {
+let message = ((root["errors"] as? [[String: Any]])?.first?["message"] as? String)
+?? "不明なエラー"
+throw APIError.http(0, message)
+}
+let result = root["result"] as? [[String: Any]] ?? []
+all.append(contentsOf: result)
+if let info = root["result_info"] as? [String: Any] {
+totalPages = info["total_pages"] as? Int ?? page
+totalCount = info["total_count"] as? Int ?? totalCount
+} else {
+totalPages = page // result_info が無ければ1ページで終わり
+}
+page += 1
+} while page <= totalPages
+return (all, totalCount)
+}
+
 func fetchAccounts() async throws -> [CFAccount] {
-try await fetchAllPages("/accounts", perPage: 50).items
+let result = try await fetchAllPagesRaw("/accounts", perPage: 50)
+return result.items.compactMap { dict in
+guard let id = dict["id"] as? String,
+let name = dict["name"] as? String else { return nil }
+return CFAccount(id: id, name: name, type: dict["type"] as? String)
+}
 }
 
 /// 全ゾーンと API 申告の総件数。ゾーン一覧は全ページ取得する
 func fetchZones() async throws -> (zones: [CFZone], totalCount: Int?) {
-let result: (items: [CFZone], totalCount: Int?) =
-try await fetchAllPages("/zones", perPage: 50)
-return (result.items, result.totalCount)
+let result = try await fetchAllPagesRaw("/zones", perPage: 50)
+let zones = result.items.compactMap { dict -> CFZone? in
+guard let id = dict["id"] as? String,
+let name = dict["name"] as? String else { return nil }
+let nameServers = (dict["name_servers"] as? [Any])?.compactMap { $0 as? String }
+var plan: CFZonePlan? = nil
+if let planDict = dict["plan"] as? [String: Any] {
+plan = CFZonePlan(name: planDict["name"] as? String)
+}
+return CFZone(
+id: id, name: name,
+status: dict["status"] as? String,
+type: dict["type"] as? String,
+paused: dict["paused"] as? Bool,
+nameServers: nameServers,
+plan: plan)
+}
+return (zones, result.totalCount)
 }
 
 // MARK: 監査ログ（最近のアクティビティ）
@@ -251,7 +310,7 @@ try await delete("/zones/\(zoneId)/dns_records/\(recordId)")
 /// エラー時（4xx）は send() が JSON の errors を拾って日本語エラーに変換する。
 func exportDNSRecords(zoneId: String) async throws -> String {
 let data = try await send(makeRequest(method: "GET", path: "/zones/\(zoneId)/dns_records/export"))
-guard let text = String(data: data, encoding: .utf8) else { throw APIError.decoding }
+guard let text = String(data: data, encoding: .utf8) else { throw APIError.decoding("テキストとして読み取れませんでした") }
 return text
 }
 
@@ -280,7 +339,7 @@ body.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
 req.httpBody = body
 let data = try await send(req)
 let decoded: CFResponse<DNSImportResult> = try decode(data)
-guard let result = decoded.result else { throw APIError.decoding }
+guard let result = decoded.result else { throw APIError.decoding("result が空です") }
 return (result.recsAdded ?? result.totalRecordsAdded)
 }
 
